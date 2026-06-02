@@ -1,0 +1,40 @@
+name: Claude AI Ops Monitor
+
+on:
+  schedule:
+    - cron: '0 9 * * *'
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install anthropic pandas python-dotenv pytest
+
+      - name: Run tests
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: pytest tests/ -v
+
+      - name: Run monitoring script
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python claude_monitor.py
+
+      - name: Upload usage log as artifact
+        uses: actions/upload-artifact@v3
+        with:
+          name: usage-logs
+          path: logs/usage_log.csv
